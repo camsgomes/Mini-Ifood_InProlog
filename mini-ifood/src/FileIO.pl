@@ -9,7 +9,7 @@
 ]).
 
 
-:- use_module(types).
+:- use_module('Types.pl').
 
 
 % PREDICADO carregar_dados
@@ -18,7 +18,7 @@
 % Deve ser chamado uma única vez no início do programa,
 
 carregar_dados :-
-    consult('types.pl').
+    consult('Types.pl').
 
 
 % PREDICADO restaurantes_da_categoria
