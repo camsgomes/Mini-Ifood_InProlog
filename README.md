@@ -1,67 +1,58 @@
+# Mini-iFood (Prolog)
 
-# Mini-iFood (Haskell)
-
-Um aplicativo de delivery de comida via terminal, desenvolvido inteiramente em **Haskell**. Este projeto foi construído como requisito para a disciplina de **Paradigmas de Linguagens de Programação (PLP)**, aplicando estritamente os conceitos do **Paradigma Funcional**.
+Um aplicativo de delivery de comida via terminal, desenvolvido inteiramente em **Prolog**. Este projeto foi construído como requisito para a disciplina de **Paradigmas de Linguagens de Programação (PLP)**, demonstrando a transição do pensamento funcional/imperativo para a aplicação estrita dos conceitos do **Paradigma Lógico**.
 
 ## Funcionalidades
 
-- **Navegação Dinâmica:** Filtragem de restaurantes por categoria de comida.
-- **Cardápio e Carrinho:** Adição de itens ao carrinho com atualização recursiva de estado.
+- **Navegação Dinâmica:** Filtragem de restaurantes por categoria de comida baseada em consultas lógicas.
+- **Cardápio e Carrinho:** Adição de itens ao carrinho com atualização através de chamadas recursivas.
 - **Sistema de Checkout Completo:**
-  - Cálculo de frete baseado taxas específicas de bairros por restaurante.
-  - Validação de Cupons de Desconto (verificação de valor mínimo e data de validade, aplicado no subtotal (sem frete agregado).
-  - Cálculo de acréscimos por forma de pagamento (Pix, Crédito, Débito).
-- **Resumo do Pedido:** Exibição de nota fiscal
+  - Cálculo de frete baseado na extração de fatos das localidades.
+  - Validação de Cupons de Desconto (verificação simultânea de existência, valor mínimo e validade).
+  - Cálculo aritmético de acréscimos por forma de pagamento (Pix, Crédito, Débito).
+- **Resumo do Pedido:** Exibição de nota fiscal detalhada interagindo com a saída padrão.
 
 ---
 
 ## Arquitetura do Sistema (Módulos)
 
-O sistema foi rigorosamente dividido para respeitar a separação entre **Funções Puras** (Transparência Referencial) e **Efeitos Colaterais** (`IO`), dividido em 4 módulos principais:
+O sistema foi rigorosamente modularizado para separar a declaração de conhecimento das regras de negócio e da interface, dividindo-se em 4 arquivos principais:
 
-### 1. `Types.hs` (Modelagem de Dados)
-Define as estruturas imutáveis do sistema usando **Tipos Algébricos de Dados** e **Sinônimos de Tipos**.
-- Define estruturas base como `Restaurante`, `Cupom`, `Cardapio` e `Taxacao` (usando Tuplas e `Listas`).
-- Utiliza **Uniões Disjuntas** para definir o `TipoPagamento` (ex: `Pix | Credito | Débito`).
+### 1. `Types.pl` (Base de Conhecimento)
+Modela as "entidades" puramente através de **Fatos**.
+- Define as verdades absolutas do sistema utilizando predicados base, como `restaurante/2`, `prato/4`, `taxa/3` e `cupom/4`.
+- Declara as **Regras** mais fundamentais de relacionamento (ex: `da_categoria/2`, `cupom_valido/3`).
 
-### 2. `FileIO.hs` (Persistência)
-Responsável pelo encapsulamento das funções impuras de leitura do disco. Carrega as listas de restaurantes, cardápios, bairros e cupons a partir de arquivos `.txt` e os converte para as estruturas de `Types.hs` através do polimorfismo da função `read`.
+### 2. `FileIO.pl` (Persistência)
+Atua como o elo de conexão do banco de dados, utilizando o comando `consult` para carregar as cláusulas lógicas do arquivo `Types.pl` para dentro do motor do Prolog no início da execução. 
 
-### 3. `Logic.hs` (O Coração Funcional)
-Módulo **100% puro**. Não possui nenhuma operação de Entrada/Saída (`IO`). Ele recebe dados, processa matematicamente e devolve novos valores.
-- **Filtragem e Buscas:** Extração de categorias únicas e filtragem de restaurantes.
-- **Cálculo de Carrinho:** Multiplicação pura de quantidades (`Float`) pelos valores dos pratos.
-- **Validação de Cupons** Utilização intensiva de **Guardas (`|`)** e **Recursão** para avaliar condições, retornando estados zerados (`Cupom 0.0`) em caso de falha.
-- **Formatação de Strings (Polimorfismo):** Foi utilizado a desestruturação de listas de caracteres (`c1:c2:resto`) e funções polimórficas que facilitaram o processo de conversão sem a necessidade de `cast`.
+### 3. `Logic.pl` (O Coração Lógico)
+Módulo isolado de Entrada/Saída (`IO`), contendo a lógica de processamento e matemática.
+- **Buscas via Motor de Inferência:** Utiliza predicados como o `findall` para pedir ao Prolog que encontre todos os elementos que unificam com determinada categoria, dispensando algoritmos manuais de filtragem.
+- **Aritmética:** Avaliações de cálculos de subtotal, frete e cupons utilizando o operador lógico `is` (forçando a avaliação da expressão à direita).
 
-### 4. `UI.hs` (Interface do Usuário)
-Gerencia a interação com o terminal e a navegação do usuário.
-- Como não há laços de repetição imperativos (`while`/`for`), a permanência do usuário nos menus é feita através de **Recursão** (uma tela chamando a próxima ou a si mesma).
-- O estado do carrinho nasce vazio e é repassado adiante a cada adição. O encadeamento do "Checkout" atua como **Expressões Leitoras de Estado**, coletando o frete, o cupom e o pagamento sequencialmente para repassar à função final de fechamento.
+### 4. `UI.pl` (Interface do Usuário)
+Gerencia a interação com o teclado e a escrita no terminal.
+- Como o Prolog não possui laços iterativos (`while`/`for`), o fluxo contínuo dos menus e a passagem do estado do carrinho repousam exclusivamente no uso da **Recursão**.
 
 ---
 
-## Conceitos do Paradigma Funcional Aplicados
+## Conceitos do Paradigma Lógico Aplicados
 
-Este projeto demonstra o domínio dos seguintes temas abordados em sala de aula:
+Este projeto demonstra, na prática, o domínio dos seguintes temas teóricos:
 
-- **Imutabilidade e *State Threading*:** Nenhuma variável muda de valor no sistema. Quando o usuário adiciona um item ao carrinho, a função não altera a lista original, mas cria uma nova lista e a passa como argumento para a próxima iteração recursiva. Cancelar um pedido apenas descarta o escopo atual, e o coletor de lixo da memória (*Heap*) cuida do resto.
-- **Casamento de Padrões:** Usado para extrair cabeças e caudas de listas (`(x:xs)`), extrair dados de Tuplas e evitar o uso da estrutura `case/switch` ao processar formas de pagamentos.
-- **Guardas (Guards `|`):** Substituição limpa para condicionais aninhados (`if/then/else`). Utilizado em `Logic.hs` para direcionar o fluxo de busca de dados e contornar erros sem quebrar a execução.
-- **Tipagem Forte e Estática:** As definições de assinatura garantem que o compilador bloqueie operações inseguras em tempo de compilação, eliminando o comportamento imprevisível de tipagens fracas.
-- **Cláusulas `where` (Escopo Léxico):** Isolamento de lógicas internas e expressões locais para evitar o recálculo de valores repetidos e esconder funções auxiliares da visibilidade global do sistema.
+- **Cláusulas de Horn (Fatos e Regras):** O sistema não "manda" o computador calcular passo a passo, ele descreve o problema através de predicados verdadeiros (Fatos) e de condições de dedução lógica (Regras).
+- **Unificação:** O mecanismo mais poderoso do Prolog, utilizado exaustivamente no projeto. Usado para buscar valores na base de conhecimento e para desestruturar a cabeça e a cauda das listas do carrinho (`[Indice-Quantidade | Resto]`).
+- **Motor de Inferência e Estratégia de Busca:** O uso de predicados como `memberchk` e `findall` explora a capacidade do Prolog de varrer a árvore de conhecimento sozinho e entregar todas as instâncias que satisfazem a consulta.
+- **Operador de Corte (Cut / `!`):** Usado estrategicamente no código (como na função `adicionar_item` e remoção de duplicatas) para podar a árvore de busca e evitar retrocessos (*Backtracking*) desnecessários quando uma solução determinística já foi encontrada, otimizando muito a execução.
+- **Variáveis Anônimas (`_`):** Utilizadas de forma elegante em diversas regras e padronagens de I/O para descartar valores não utilizados no momento, reduzindo o uso de memória.
 
 ---
 
 ## Como Executar o Projeto
 
-**Pré-requisitos:** Ter o GHC (Glasgow Haskell Compiler) e o `cabal` instalados.
 
-1. Clone o repositório.
-2. Certifique-se de que os arquivos de dados (ex: `restaurantes.txt`, `cupons.txt`) estão preenchidos corretamente no formato de tuplas nativas do Haskell na raiz do projeto.
-3. No terminal, compile e construa o projeto usando o Cabal:
+1. Pelo terminal, navegue até a pasta que contém o código fonte (`mini-ifood/src`).
+2. Execute o programa principal através do comando:
    ```bash
-   cabal build
-4. No terminal digite para rodar o código
-   ```bash
-   cabal run
+   swipl main.pl
