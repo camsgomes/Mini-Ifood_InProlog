@@ -1,6 +1,6 @@
 % Arquivo responsável pelas regras de negócio do sistema (o "coração" da lógica);
 % Módulo 100% puro em relação a Entrada/Saída: nenhum predicado aqui escreve
-% ou lê do terminal, apenas consulta fatos (via fileio/types) e calcula valores [4].
+% ou lê do terminal, apenas consulta fatos (via fileio/types) e calcula valores.
 
 :- module(logic, [
     categorias_unicas/1,
@@ -24,7 +24,7 @@
 
 % PREDICADO categorias_unicas
 % Obtém, sem repetições, todas as categorias de restaurantes cadastradas;
-% Uso de findall (estratégia de busca do Prolog) para encontrar todas, seguido de remoção de duplicatas [5];
+% Uso de findall (estratégia de busca do Prolog) para encontrar todas, seguido de remoção de duplicatas;
 % Estrutura: categorias_unicas(Categorias);
 % Exemplo de consulta: categorias_unicas(ListaDeCategorias).
 categorias_unicas(Categorias) :-
@@ -33,7 +33,7 @@ categorias_unicas(Categorias) :-
 
 % PREDICADO unicos
 % Remove duplicatas de uma lista preservando a ordem da primeira ocorrência;
-% Caso base lista vazia. Caso recursivo verifica com memberchk se a cabeça já apareceu na cauda [6];
+% Caso base lista vazia. Caso recursivo verifica com memberchk se a cabeça já apareceu na cauda;
 % Estrutura: unicos(ListaComDuplicatas, ListaSemDuplicatas);
 % Exemplo de consulta: unicos(['Japonesa', 'Brasileira', 'Japonesa'], Resultado).
 unicos([], []).
@@ -45,7 +45,7 @@ unicos([X|Xs], [X|Ys]) :-
 
 % PREDICADO restaurantes_por_categoria
 % Filtra os restaurantes cadastrados que pertencem à categoria informada;
-% Uso de findall sobre a regra da_categoria/2 (types.pl) por unificação [6, 7];
+% Uso de findall sobre a regra da_categoria/2 (types.pl) por unificação;
 % Estrutura: restaurantes_por_categoria(Categoria, Nomes);
 % Exemplo de consulta: restaurantes_por_categoria('Japonesa', Nomes).
 restaurantes_por_categoria(Categoria, Nomes) :-
@@ -53,7 +53,7 @@ restaurantes_por_categoria(Categoria, Nomes) :-
 
 % PREDICADO listar_pratos
 % Obtém todos os pratos de um restaurante como pares Indice-Nome-Preco;
-% Uso de findall sobre pratos_do_restaurante/4 (fileio.pl) [7];
+% Uso de findall sobre pratos_do_restaurante/4 (fileio.pl);
 % Estrutura: listar_pratos(NomeRestaurante, ListaPratos);
 % Exemplo de consulta: listar_pratos('SushiLom', Pratos).
 listar_pratos(Restaurante, Pratos) :-
@@ -63,7 +63,7 @@ listar_pratos(Restaurante, Pratos) :-
 
 % PREDICADO buscar_prato
 % Consulta o nome e o preço de um prato específico do cardápio pelo índice;
-% Delegação direta para fileio unificando as variáveis de saída Nome e Preco [7, 8];
+% Delegação direta para fileio unificando as variáveis de saída Nome e Preco;
 % Estrutura: buscar_prato(NomeRestaurante, IndicePrato, Nome, Preco);
 % Exemplo de consulta: buscar_prato('SushiLom', 1, Nome, Preco).
 buscar_prato(Restaurante, Indice, Nome, Preco) :-
@@ -71,7 +71,7 @@ buscar_prato(Restaurante, Indice, Nome, Preco) :-
 
 % PREDICADO bairros_do_restaurante
 % Obtém todos os bairros e respectivos valores de frete de um restaurante;
-% Agrupa os resultados como pares Bairro-Frete usando findall [8];
+% Agrupa os resultados como pares Bairro-Frete usando findall;
 % Estrutura: bairros_do_restaurante(NomeRestaurante, BairrosFretes);
 % Exemplo de consulta: bairros_do_restaurante('SushiLom', Bairros).
 bairros_do_restaurante(Restaurante, Bairros) :-
@@ -81,7 +81,7 @@ bairros_do_restaurante(Restaurante, Bairros) :-
 
 % PREDICADO formatar_valor
 % Converte um número (Float ou Int) em uma String no formato de moeda;
-% Uso do predicado de formatação nativo do Prolog (~2f) [9];
+% Uso do predicado de formatação nativo do Prolog (~2f);
 % Estrutura: formatar_valor(NumeroFloat, StringFormatada);
 % Exemplo de consulta: formatar_valor(24.75, StringMoeda).
 formatar_valor(Valor, String) :-
@@ -89,7 +89,7 @@ formatar_valor(Valor, String) :-
 
 % PREDICADO pad_right
 % Alinha um texto à direita completando com pontos até um tamanho mínimo;
-% Usa guardas e recursão (em gera_pontos) para concatenar os pontos faltantes [9, 10];
+% Usa guardas e recursão (em gera_pontos) para concatenar os pontos faltantes;
 % Estrutura: pad_right(TextoBase, TamanhoDesejado, TextoFinal);
 % Exemplo de consulta: pad_right("Yakisoba", 30, Resultado).
 pad_right(Texto, Tamanho, Texto) :-
@@ -114,7 +114,7 @@ gera_pontos(N, Pontos) :-
 
 % PREDICADO calcular_item
 % Calcula o valor total de um item do carrinho;
-% Multiplica a quantidade solicitada pelo preço unificado do prato correspondente [11];
+% Multiplica a quantidade solicitada pelo preço unificado do prato correspondente;
 % Estrutura: calcular_item(Restaurante, Indice, Quantidade, item(Nome, Preco, Total));
 % Exemplo de consulta: calcular_item('SushiLom', 1, 2, ItemDetalhado).
 calcular_item(Restaurante, Indice, Quantidade, item(Nome, Preco, Total)) :-
@@ -123,7 +123,7 @@ calcular_item(Restaurante, Indice, Quantidade, item(Nome, Preco, Total)) :-
 
 % PREDICADO calcular_subtotal
 % Soma recursivamente o valor de todos os itens do carrinho de um restaurante;
-% Separa a cabeça da lista (Indice-Qtd), calcula o item e soma com o resultado da cauda [12];
+% Separa a cabeça da lista (Indice-Qtd), calcula o item e soma com o resultado da cauda;
 % Estrutura: calcular_subtotal(Restaurante, ListaItens, Subtotal);
 % Exemplo de consulta: calcular_subtotal('SushiLom', [4, 5], Subtotal).
 calcular_subtotal(_Restaurante, [], 0.0).
@@ -134,7 +134,7 @@ calcular_subtotal(Restaurante, [Indice-Quantidade|Resto], Subtotal) :-
 
 % PREDICADO verificar_cupom
 % Verifica se um código de cupom digitado é válido para um subtotal e data;
-% Converte para maiúsculas e consulta a validade. Se válido, unifica o valor [13];
+% Converte para maiúsculas e consulta a validade. Se válido, unifica o valor;
 % Estrutura: verificar_cupom(CodigoString, Subtotal, DataHoje, ValorDesconto);
 % Exemplo de consulta: verificar_cupom("PROMO10", 50.0, '2026-07-26', ValorCupom).
 verificar_cupom(CodigoDigitado, Subtotal, Hoje, ValorCupom) :-
@@ -154,14 +154,14 @@ aplicar_desconto(ValorCupom, Subtotal, Desconto) :-
     ( ValorCupom < Subtotal -> Desconto = ValorCupom ; Desconto = Subtotal ).
 
 % PREDICADO fator_pagamento
-% Obtém o fator multiplicador de acréscimo de uma forma de pagamento [14];
+% Obtém o fator multiplicador de acréscimo de uma forma de pagamento;
 % Estrutura: fator_pagamento(AtomPagamento, FatorFloat);
 % Exemplo de consulta: fator_pagamento(credito_vista, Fator).
 fator_pagamento(Tipo, Fator) :-
     tipo_pagamento(Tipo, Fator).
 
 % PREDICADO calcular_total
-% Calcula o valor final do pedido (subtotal, frete, desconto, acréscimo de pagamento) [15];
+% Calcula o valor final do pedido (subtotal, frete, desconto, acréscimo de pagamento);
 % Estrutura: calcular_total(Subtotal, Frete, Desconto, Pagamento, TotalGeral);
 % Exemplo de consulta: calcular_total(50.0, 5.0, 10.0, pix, Total).
 calcular_total(Subtotal, Frete, Desconto, TipoPagamento, Total) :-
@@ -169,7 +169,7 @@ calcular_total(Subtotal, Frete, Desconto, TipoPagamento, Total) :-
     Total is (Subtotal - Desconto + Frete) * Fator.
 
 % PREDICADO descricao_pag
-% Traduz o átomo da forma de pagamento para uma String descritiva com o acréscimo [15];
+% Traduz o átomo da forma de pagamento para uma String descritiva com o acréscimo;
 % Estrutura: descricao_pag(AtomPagamento, DescricaoString);
 % Exemplo de consulta: descricao_pag(pix, TextoExibicao).
 descricao_pag(pix, "Pix (sem acrescimo)").
