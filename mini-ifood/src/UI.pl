@@ -18,7 +18,9 @@
 
 % PREDICADO prompt
 % Escreve uma mensagem e lê uma linha inteira digitada pelo usuário;
-% Uso de flush_output para garantir que a mensagem apareça antes da leitura.
+% Efeitos colaterais e liberação do buffer de saída
+% Funcionamento: Executa sequencialmente as operações de escrita no terminal via write/1
+% e garante a exibição imediata com flush_output antes de aguardar a entrada do usuário
 prompt(Mensagem, Resposta) :-
     write(Mensagem),
     flush_output,
@@ -27,8 +29,10 @@ prompt(Mensagem, Resposta) :-
 
 % PREDICADO ler_opcao
 % Lê e valida uma opção numérica entre 1 e Limite;
-% Uso de Recursão: se a opção for inválida (não numérica ou fora do
-% intervalo), exibe mensagem de erro e chama a si mesma para nova tentativa.
+% % Uso de recursão para repetição e verificação de condições numéricas
+% Funcionamento: Lê e tenta converter a entrada do usuário. Se a opção for válida
+% no intervalo [1, Limite], unifica o valor com Opcao. Caso contrário, exibe mensagem 
+% de erro e chama a si mesma recursivamente para nova tentativa (substituindo laços imperativos)
 ler_opcao(Mensagem, Limite, Opcao) :-
     prompt(Mensagem, Resposta),
     ( number_string(Numero, Resposta), Numero >= 1, Numero =< Limite
@@ -40,7 +44,9 @@ ler_opcao(Mensagem, Limite, Opcao) :-
 
 % PREDICADO ler_opcao_ou_zero
 % Comportamento similar a ler_opcao/3, porém aceitando também o valor 0
-% (usado no sistema para voltar ou sair).
+% Uso de recursão no lugar de laços iterativos (while/for)
+% Funcionamento: Comportamento similar a ler_opcao/3, contudo aceitando também o valor 0 
+% (usado no sistema para voltar ou sair). Se a entrada for inválida, invoca a si mesma recursivamente
 ler_opcao_ou_zero(Mensagem, Limite, Opcao) :-
     prompt(Mensagem, Resposta),
     ( number_string(Numero, Resposta),
@@ -53,14 +59,9 @@ ler_opcao_ou_zero(Mensagem, Limite, Opcao) :-
 
 % PREDICADO data_hoje
 % Obtém a data atual do sistema formatada como "Ano-Mes-Dia" (%Y-%m-%d);
-% Uso dos predicados nativos get_time/1 e format_time/3.
-% Importante: o resultado é um átomo (não uma String) porque cupom/4
-% (types.pl) armazena DataLimite como átomo, e a ordem padrão de termos do
-% Prolog considera qualquer String menor que qualquer átomo — comparar
-% tipos diferentes com (@=<) sempre daria "válido", ignorando o conteúdo.
-% Mantendo os dois lados como átomo, a comparação (@=<) volta a funcionar
-% como comparação alfabética de caracteres, que é cronologicamente correta
-% para datas no formato ISO (AAAA-MM-DD).
+% Uso de unificação e tipos nativos em Prolog
+% Funcionamento: Obtém o timestamp do sistema via get_time/1 e unifica a data formatada 
+% como um átomo no padrão ISO (AAAA-MM-DD), viabilizando ordenação e comparação alfabética correta
 data_hoje(Data) :-
     get_time(Timestamp),
     format_time(atom(Data), "%Y-%m-%d", Timestamp).
@@ -70,9 +71,10 @@ data_hoje(Data) :-
 
 % PREDICADO menu_categorias
 % Exibição do menu principal de categorias;
-% Monta a lista de categorias a partir dos restaurantes cadastrados e lê a
-% opção do usuário. Se for 0, encerra o programa; se for válida, direciona
-% para menu_restaurantes com a categoria correspondente ao índice escolhido.
+% Uso de resolução, unificação de dados e inferência
+% Funcionamento: Imprime o cabeçalho, unifica as categorias disponíveis via categorias_unicas/1, 
+% obtém a quantidade com length/2 e lê a opção do usuário. Se for 0, encerra o programa;
+% se for válida, busca o item na lista por índice via nth1/3 e direciona para menu_restaurantes
 menu_categorias :-
     nl,
     writeln(" -------------------------------------------------- "),
@@ -96,9 +98,11 @@ menu_categorias :-
 
 % PREDICADO imprime_lista_indexada
 % Imprime uma lista de Strings/átomos numerada a partir de um índice inicial;
-% Uso de Recursão e casamento de padrões cabeça/cauda, análogo a
-% formataCategorias/formataRestaurantes do Logic.hs, porém já escrevendo
-% diretamente no terminal (aqui é E/S, não formatação pura).
+% Uso de Cláusulas de Horn, casamento de padrões em listas e variável anônima (_)
+% Funcionamento: O caso base (fato) encerra a execução ao encontrar uma lista vazia [], 
+% utilizando a variável anônima (_Indice) para ignorar o contador. O caso recursivo (regra) 
+% desestrutura a lista no padrão [Cabeça|Cauda], imprime o elemento, calcula a próxima posição 
+% via operador is e chama a si mesmo recursivamente
 imprime_lista_indexada([], _Indice).
 imprime_lista_indexada([Item|Resto], Indice) :-
     format("  ~w. ~w~n", [Indice, Item]),
@@ -110,8 +114,10 @@ imprime_lista_indexada([Item|Resto], Indice) :-
 
 % PREDICADO menu_restaurantes
 % Exibição e seleção de restaurantes filtrados pela categoria escolhida;
-% Se o usuário digitar 0, retorna ao menu_categorias; caso selecione um
-% restaurante válido, avança para menu_cardapio com o carrinho vazio.
+% Uso de encadeamento de metas e propagação de estado por argumentos
+% Funcionamento: Filtra os restaurantes da categoria selecionada através do predicado 
+% restaurantes_por_categoria/2. Se o usuário escolher 0, retorna ao menu_categorias.
+% Se selecionar um restaurante válido, avança para menu_cardapio inicializando o carrinho como uma lista vazia []
 menu_restaurantes(CategoriaEscolhida) :-
     nl,
     format("  --- ~w ---~n", [CategoriaEscolhida]),
@@ -133,9 +139,11 @@ menu_restaurantes(CategoriaEscolhida) :-
 
 % PREDICADO menu_cardapio
 % Exibição do cardápio e controle de adição de itens ao carrinho;
-% Ao digitar 0: se o carrinho estiver vazio, reinicia a tela; se houver
-% itens, avança para o menu_carrinho. Caso selecione um prato válido,
-% solicita a quantidade e chama adicionar_item/4 para atualizar o carrinho.
+% Uso de checagem e comparação de termos
+% Funcionamento: Lista os pratos do restaurante atual via listar_pratos/2. Ao digitar 0, 
+% valida se o carrinho está vazio (via comparação de termos == []): se vazio, exige ao menos um item;
+% se preenchido, avança para menu_carrinho. Caso selecione um prato válido, solicita a quantidade, 
+% atualiza o carrinho via adicionar_item/4 e chama a si mesmo recursivamente
 menu_cardapio(Restaurante, ItensAtuais) :-
     listar_pratos(Restaurante, Pratos),
     nl,
@@ -163,8 +171,11 @@ menu_cardapio(Restaurante, ItensAtuais) :-
 
 
 % PREDICADO imprime_pratos
-% Imprime o cardápio numerado, com o nome do prato alinhado e o preço
-% formatado em moeda; Uso de Recursão e casamento de padrões Indice-Nome-Preco.
+% Imprime o cardápio numerado, com o nome do prato alinhado e o preço formatado em moeda.
+% Uso de casamento de padrões e desestruturação do termo composto operador hífen (-)
+% Funcionamento: Varre a lista de pratos desestruturando o termo composto Indice-Nome-Preco. 
+% Imprime as informações formatadas e chama a si mesmo recursivamente para a cauda da lista 
+% até atingir o caso base da lista vazia
 imprime_pratos([]).
 imprime_pratos([Indice-Nome-Preco|Resto]) :-
     pad_right(Nome, 30, NomeAlinhado),
@@ -175,10 +186,11 @@ imprime_pratos([Indice-Nome-Preco|Resto]) :-
 
 % PREDICADO adicionar_item
 % Insere ou atualiza um item no carrinho;
-% Caso base lista vazia cria um novo elemento Indice-Quantidade. Se a
-% cabeça da lista possuir o mesmo índice procurado, soma a quantidade
-% acumulada (corte para não tentar a cláusula seguinte). Caso contrário,
-% mantém a cabeça intacta e segue recursivamente pela cauda.
+% Uso de casamento de padrões, recursão e operador de corte (!)
+% Funcionamento: Se a lista estiver vazia (caso base), cria uma nova lista com o par Indice-Quantidade.
+% Se a cabeça da lista contiver o mesmo índice procurado, utiliza o operador de corte (!) para podar a 
+% árvore de busca e evitar retrocessos (backtracking), recalculando a quantidade acumulada via operador is.
+% Caso contrário, mantém o item atual na cabeça e avança recursivamente pela cauda
 adicionar_item([], Indice, Quantidade, [Indice-Quantidade]).
 adicionar_item([Indice-QuantidadeAtual|Resto], Indice, Quantidade, [Indice-QuantidadeNova|Resto]) :-
     !,
@@ -191,8 +203,10 @@ adicionar_item([Item|Resto], Indice, Quantidade, [Item|NovoResto]) :-
 
 % PREDICADO menu_carrinho
 % Exibição e operação das opções do carrinho de compras;
-% Direciona para: (1) checkout do pedido, (2) retorno ao menu_cardapio
-% para adicionar mais itens, ou (3) cancelamento total voltando à raiz.
+% Uso de resolução e avaliação de opções
+% Funcionamento: Calcula o subtotal do carrinho, exibe a listagem de itens e solicita uma 
+% opção numérica de 1 a 3. Direciona para: (1) Checkout do pedido, (2) Retorno ao menu_cardapio 
+% para adicionar mais itens, ou (3) Cancelamento total retornando à raiz (menu_categorias)
 menu_carrinho(Restaurante, Itens) :-
     calcular_subtotal(Restaurante, Itens, Subtotal),
     formatar_valor(Subtotal, SubtotalFormatado),
@@ -215,8 +229,11 @@ menu_carrinho(Restaurante, Itens) :-
 
 
 % PREDICADO imprime_itens_carrinho
-% Imprime cada item do carrinho com quantidade, nome, preço unitário e
-% valor total da linha; Uso de Recursão sobre a lista Indice-Quantidade.
+% Imprime cada item do carrinho com quantidade, nome, preço unitário e valor total da linha; 
+% Uso de unificação de termos compostos
+% Funcionamento: Examina cada par Indice-Quantidade do carrinho, unificando os dados com o 
+% resultado do predicado calcular_item/4 no termo item(Nome, Preco, Total), e prossegue 
+% recursivamente até o esgotamento da lista
 imprime_itens_carrinho(_Restaurante, []).
 imprime_itens_carrinho(Restaurante, [Indice-Quantidade|Resto]) :-
     calcular_item(Restaurante, Indice, Quantidade, item(Nome, Preco, Total)),
@@ -234,6 +251,10 @@ imprime_itens_carrinho(Restaurante, [Indice-Quantidade|Resto]) :-
 % Executa sequencialmente as etapas de frete por bairro, endereço, cupom
 % de desconto e escolha de pagamento; Computa os totais e solicita
 % confirmação do pedido.
+% Uso de encadeamento sequencial de regras e inferência
+% Funcionamento: Executa sequencialmente as etapas de frete por bairro, endereço, 
+% cupom de desconto e escolha de pagamento. Computa os totais do pedido, apresenta 
+% o resumo final e invoca o predicado checkout_reconfirmar para validação do usuário
 checkout(Restaurante, Itens) :-
     calcular_subtotal(Restaurante, Itens, Subtotal),
     bairros_do_restaurante(Restaurante, Bairros),
@@ -263,9 +284,11 @@ checkout(Restaurante, Itens) :-
 
 % PREDICADO checkout_reconfirmar
 % Valida a confirmação final e executa o pedido;
-% Se "s"/"S", confirma o pedido e retorna ao menu principal; se "n"/"N",
-% cancela e retorna ao menu principal; qualquer outra entrada exibe uma
-% mensagem de opção inválida e chama a si mesma novamente.
+% Uso de recursão e bifurcação condicional
+% Funcionamento: Analisa a entrada obtida no terminal. Se a resposta for "s" ou "S", confirma o 
+% sucesso da compra e redireciona ao menu_categorias. Se for "n" ou "N", cancela o pedido e 
+% retorna à raiz. Caso receba qualquer outro valor, exibe mensagem de erro e invoca a si mesma 
+% recursivamente para reconfirmar
 checkout_reconfirmar(Restaurante, Itens, Subtotal, Frete, Desconto, TipoPagamento, Bairro, Endereco) :-
     prompt("\n  Confirmar pedido? (s/n): ", Resposta),
     ( (Resposta == "s" ; Resposta == "S")
@@ -284,9 +307,10 @@ checkout_reconfirmar(Restaurante, Itens, Subtotal, Frete, Desconto, TipoPagament
 
 % PREDICADO etapa_bairro
 % Seleção de frete e localidade de entrega;
-% Se a lista de bairros do restaurante vier vazia, assume entrega gratuita.
-% Caso contrário, lista os bairros, lê a opção do usuário e devolve o
-% frete e o nome do bairro escolhidos.
+% Uso de casamento de padrões e operador de corte (!)
+% Funcionamento: A primeira cláusula trata a lista vazia de bairros unificando a entrega como gratuita 
+% com valor 0.0, utilizando o corte (!) para interromper a busca por outras cláusulas.
+% A segunda cláusula é acionada caso a lista contenha elementos, exibindo as opções e extraindo o par Bairro-Frete
 etapa_bairro([], 0.0, "Centro") :-
     !,
     writeln("  Entrega gratuita!").
@@ -302,6 +326,10 @@ etapa_bairro(Bairros, Frete, Bairro) :-
 
 % PREDICADO imprime_bairros
 % Impressão recursiva dos bairros disponíveis, numerados a partir de 1.
+% Uso de recursão e casamento de padrões de pares (Bairro-_Frete)
+% Funcionamento: O fato de parada cessa a execução quando a lista atinge o estado vazio [].
+% A regra desestrutura a cabeça extraindo o nome do bairro e descartando a taxa com a variável anônima _Frete,
+% imprime o índice formatado, calcula o próximo índice via operador is e efetua a chamada recursiva
 imprime_bairros([], _Indice).
 imprime_bairros([Bairro-_Frete|Resto], Indice) :-
     format("  ~w. ~w~n", [Indice, Bairro]),
@@ -311,9 +339,10 @@ imprime_bairros([Bairro-_Frete|Resto], Indice) :-
 
 % PREDICADO etapa_cupom
 % Leitura, processamento e aplicação de cupons promocionais;
-% Se o código digitado for vazio, ignora e não aplica desconto. Caso
-% contrário, obtém a data atual e encadeia a verificação e o cálculo
-% do desconto.
+% Uso de encadeamento de regras e verificação lógica
+% Funcionamento: Captura o código do cupom. Se for uma string vazia "", define o Desconto como 0.0. 
+% Caso contrário, consulta a data do sistema via data_hoje/1 e invoca os predicados de verificação 
+% e aplicação do desconto
 etapa_cupom(Subtotal, Desconto) :-
     writeln("  Digite o codigo do cupom (ou Enter para pular):"),
     nl,
@@ -328,9 +357,11 @@ etapa_cupom(Subtotal, Desconto) :-
 
 
 % PREDICADO imprime_desconto
-% Exibe o feedback de aplicação de cupom promocional; se o desconto for
-% maior que zero, confirma o valor aplicado, caso contrário avisa que o
-% cupom é inválido, expirado ou não atingiu o valor mínimo.
+% Exibe o feedback de aplicação de cupom promocional; 
+% Uso de guarda lógica, operador de corte (!) e fallback por multicláusula
+% Funcionamento: A primeira cláusula avalia se Desconto > 0.0. Em caso positivo, executa o corte (!) 
+% para evitar retrocesso (backtracking) e exibe a confirmação. Se o desconto for 0.0, a primeira cláusula 
+% falha e a segunda cláusula é acionada como fallback exibindo o aviso de cupom inválido
 imprime_desconto(Desconto) :-
     Desconto > 0.0, !,
     formatar_valor(Desconto, DescontoFormatado),
@@ -342,6 +373,9 @@ imprime_desconto(_Desconto) :-
 % PREDICADO etapa_pagamento
 % Seleção da forma de pagamento; exibe as opções disponíveis no sistema
 % e lê a opção escolhida, convertendo-a para o átomo correspondente.
+% Uso de composição de predicados de E/S e conversão de entrada
+% Funcionamento: Apresenta o menu com as opções de pagamento, solicita uma opção válida de 1 a 3 
+% via ler_opcao/3 e delega a tradução do valor para converte_pagamento/2
 etapa_pagamento(TipoPagamento) :-
     writeln("  Forma de pagamento:"),
     nl,
@@ -354,7 +388,9 @@ etapa_pagamento(TipoPagamento) :-
 
 % PREDICADO converte_pagamento
 % Traduz o número escolhido para o átomo do tipo de pagamento correspondente,
-% usando os mesmos átomos definidos como fatos em types.pl.
+% Uso de Fatos Lógicos Puros e unificação direta
+% Funcionamento: Mapeia o número recebido no primeiro argumento unificando-o diretamente 
+% com o átomo correspondente no segundo argumento sem a necessidade de condicionais imperativas
 converte_pagamento(1, pix).
 converte_pagamento(2, credito_vista).
 converte_pagamento(3, debito).
@@ -365,6 +401,9 @@ converte_pagamento(3, debito).
 % PREDICADO exibir_resumo_final
 % Impressão de fechamento da compra: restaurante, itens, subtotal, frete,
 % desconto (se houver), forma de pagamento, total e endereço de entrega.
+% Uso de estruturas lógicas e unificação de dados
+% Funcionamento: Formata e imprime o resumo completo contendo restaurante, itens selecionados, 
+% subtotal, frete, desconto (exibido apenas se > 0.0), descrição da forma de pagamento, total e endereço
 exibir_resumo_final(Restaurante, Itens, Subtotal, Frete, Desconto, TipoPagamento, Total, Bairro, Endereco) :-
     nl,
     writeln(" ------------------------------ "),
@@ -395,7 +434,10 @@ exibir_resumo_final(Restaurante, Itens, Subtotal, Frete, Desconto, TipoPagamento
 
 
 % PREDICADO imprime_itens_resumo
-% Iteração recursiva para impressão dos pratos selecionados no resumo final.
+% Iteração recursiva para impressão dos pratos no resumo final
+% Uso de casamento de padrões e decomposição [Cabeça|Cauda]
+% Funcionamento: Para cada par Indice-Quantidade da lista, calcula os dados estendidos do item 
+% e imprime a linha formatada, invocando a si mesmo recursivamente até atingir o caso base da lista vazia
 imprime_itens_resumo(_Restaurante, []).
 imprime_itens_resumo(Restaurante, [Indice-Quantidade|Resto]) :-
     calcular_item(Restaurante, Indice, Quantidade, item(Nome, _Preco, Total)),
